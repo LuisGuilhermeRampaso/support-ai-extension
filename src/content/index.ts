@@ -18,7 +18,7 @@ chrome.runtime.onMessage.addListener(
 );
 
 // Optional: Add visual indicator when text is captured
-function showCaptureToast(text: string) {
+function showCaptureToast() {
   const toast = document.createElement('div');
   toast.setAttribute('id', 'supportai-toast');
   toast.innerHTML = `
@@ -72,7 +72,7 @@ function showCaptureToast(text: string) {
 // Listen for the capture shortcut result
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message.type === 'SHOW_CAPTURE_TOAST') {
-    showCaptureToast(message.payload);
+    showCaptureToast();
     sendResponse({ ok: true });
   }
   return true;

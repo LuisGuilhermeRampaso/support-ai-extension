@@ -1,4 +1,5 @@
 import { buildSystemPrompt, buildUserPrompt } from './prompts';
+import { readServerSentEvents } from './sse';
 import type { Tone, GenerateResponse } from './types';
 import { getProfile } from './storage';
 
@@ -53,50 +54,34 @@ export async function generateResponse(
       return;
     }
 
-    const reader = response.body?.getReader();
-    if (!reader) {
+    if (!response.body) {
       callbacks.onError('Falha ao iniciar streaming da resposta.');
       return;
     }
 
-    const decoder = new TextDecoder();
     let fullText = '';
     let totalTokens = 0;
 
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
+    for await (const data of readServerSentEvents(response.body)) {
+      if (data === '[DONE]') break;
 
-      const chunk = decoder.decode(value, { stream: true });
-      const lines = chunk.split('\n').filter((line) => line.trim() !== '');
+      try {
+        const json = JSON.parse(data);
+        const delta = json.choices?.[0]?.delta?.content;
 
-      for (const line of lines) {
-        if (line === 'data: [DONE]') {
-          callbacks.onDone(fullText, totalTokens);
-          return;
+        if (json.usage) {
+          totalTokens = json.usage.total_tokens || 0;
         }
 
-        if (line.startsWith('data: ')) {
-          try {
-            const json = JSON.parse(line.slice(6));
-            const delta = json.choices?.[0]?.delta?.content;
-
-            if (json.usage) {
-              totalTokens = json.usage.total_tokens || 0;
-            }
-
-            if (delta) {
-              fullText += delta;
-              callbacks.onChunk(delta);
-            }
-          } catch {
-            // Skip malformed JSON chunks
-          }
+        if (delta) {
+          fullText += delta;
+          callbacks.onChunk(delta);
         }
+      } catch {
+        // Skip malformed JSON events
       }
     }
 
-    // If we exit the loop without [DONE]
     callbacks.onDone(fullText, totalTokens);
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Erro desconhecido';

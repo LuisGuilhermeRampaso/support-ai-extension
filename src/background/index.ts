@@ -25,7 +25,7 @@ chrome.runtime.onInstalled.addListener(() => {
   });
 });
 
-chrome.contextMenus.onClicked.addListener((info, tab) => {
+chrome.contextMenus.onClicked.addListener((info) => {
   if (info.menuItemId === 'supportai-generate' && info.selectionText) {
     // Store the selected text and open popup
     chrome.storage.session.set({ pendingSelection: info.selectionText });

@@ -57,11 +57,6 @@ export default function Settings({ onProfileChange }: SettingsProps) {
     setTimeout(() => setSaved(false), 2000);
   }
 
-  function maskKey(key: string): string {
-    if (key.length < 12) return '••••••••';
-    return key.slice(0, 7) + '•'.repeat(20) + key.slice(-4);
-  }
-
   if (!profile) return null;
 
   const sections: { id: typeof activeSection; label: string }[] = [
