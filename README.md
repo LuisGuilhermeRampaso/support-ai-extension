@@ -1,97 +1,79 @@
-# 🤖 SupportAI - Chrome Extension
+# SupportAI
 
-Assistente inteligente para analistas de suporte. Gere respostas profissionais para seus atendimentos usando IA, diretamente no navegador.
+A Chrome extension that drafts replies for customer support analysts. You paste a conversation, choose a tone, and the AI writes a draft. Nothing is sent to the customer: the analyst reviews the draft and copies it. The interface is in Portuguese.
 
-## ✨ Features
+<img src="docs/images/popup.png" width="420" alt="SupportAI popup with a customer conversation and a drafted reply">
 
-- **Geração de respostas com IA** — Cole a conversa do atendimento e receba uma resposta profissional pronta para enviar
-- **4 tons de resposta** — Técnico, Amigável, Formal, Direto
-- **Streaming em tempo real** — Veja a resposta sendo escrita token por token
-- **Histórico completo** — Últimas 50 consultas salvas com busca e favoritos
-- **Atalhos de teclado** — `Ctrl+Shift+S` abre, `Ctrl+Enter` gera, `Ctrl+Shift+C` copia
-- **Captura de texto** — Selecione texto na página e capture com `Ctrl+Shift+X`
-- **Menu de contexto** — Clique direito → "Gerar resposta com SupportAI"
-- **Freemium** — 20 consultas grátis/mês, ilimitado com API Key própria
+*Screenshot with sample data.*
 
-## 🚀 Setup para Desenvolvimento
+## Features
 
-### Pré-requisitos
-- Node.js 18+
-- npm ou pnpm
-- Google Chrome
+- Four tones: technical, friendly, formal and direct
+- The reply appears on the screen while it is being written
+- Selected text on a page can be captured with a shortcut or the right-click menu
+- History of the last 50 replies, with search and favorites
 
-### Instalação
+| Shortcut | Action |
+|---|---|
+| `Ctrl+Shift+S` | Open the extension |
+| `Ctrl+Shift+X` | Capture the selected text |
+| `Ctrl+Enter` | Generate the reply |
+| `Ctrl+Shift+C` | Copy the reply |
+
+## Run it locally
+
+Requires Node.js 20 or newer and an OpenAI API key.
 
 ```bash
-# Clone o repositório
-git clone <repo-url>
+git clone https://github.com/LuisGuilhermeRampaso/support-ai-extension.git
 cd support-ai-extension
-
-# Instale as dependências
 npm install
-
-# Inicie o build com watch mode
-npm run dev
+npm run build
 ```
 
-### Carregar no Chrome
+1. Open `chrome://extensions` and turn on **Developer mode**.
+2. Click **Load unpacked** and choose the `dist/` folder.
+3. Open the extension, go to the settings and paste your OpenAI key.
 
-1. Abra `chrome://extensions/`
-2. Ative o **Modo do Desenvolvedor** (canto superior direito)
-3. Clique em **Carregar sem compactação**
-4. Selecione a pasta `dist/`
-5. A extensão aparecerá na barra de ferramentas
+| Command | What it does |
+|---|---|
+| `npm run dev` | Builds and reloads while you edit |
+| `npm run type-check` | Checks the types |
+| `npm test` | Runs the tests |
 
-### Configuração
+## Technical decisions
 
-1. Clique no ícone da extensão
-2. Vá em **Config** → **API Key**
-3. Cole sua chave da OpenAI (`sk-...`)
-4. Pronto! Comece a gerar respostas
+- **A person stays in control.** The extension only writes a draft. It never sends a message.
+- **There is no server.** The popup calls the OpenAI API directly with the user's own key. The key is stored in `chrome.storage.local`, on the user's computer and without encryption.
+- **Streaming needs a buffer.** The network can cut a message at any byte, even in the middle of an accented letter. [`sse.ts`](src/utils/sse.ts) keeps the incomplete part until the rest arrives. Before this fix, a reply could lose words without any error.
 
-## 🏗️ Arquitetura
+## Tests
+
+The tests cover the streaming parser, including events and characters split between network chunks. GitHub Actions runs the type check, the build and the tests on every pull request.
+
+## Known limits
+
+- The conversation you paste is sent to OpenAI. Remove personal data first.
+- The settings show a free plan, but every request needs your own API key.
+- The history does not record the real model or the number of tokens yet.
+
+## Project structure
 
 ```
 src/
-├── background/     → Service Worker (API calls, context menu, alarms)
-├── content/        → Content Script (captura de texto na página)
-├── popup/          → React App (UI principal da extensão)
-│   ├── App.tsx     → Layout com navegação
-│   └── pages/      → Home, History, Settings
-├── utils/          → Módulos compartilhados
-│   ├── openai.ts   → Cliente OpenAI com streaming
-│   ├── storage.ts  → Wrapper Chrome Storage
-│   ├── prompts.ts  → System prompts por tom
-│   └── types.ts    → TypeScript types
-└── styles/         → Tailwind + custom CSS
+├── background/   Service worker: context menu and shortcuts
+├── content/      Reads the selected text on the page
+├── popup/        React interface: home, history and settings
+└── utils/        OpenAI client, streaming parser, prompts and storage
+tests/            Streaming tests
 ```
 
-## ⌨️ Atalhos
+Built with React 18, TypeScript, Vite, Tailwind CSS and Chrome Manifest V3.
 
-| Atalho | Ação |
-|--------|------|
-| `Ctrl+Shift+S` | Abrir extensão |
-| `Ctrl+Shift+X` | Capturar texto selecionado |
-| `Ctrl+Enter` | Gerar resposta |
-| `Ctrl+Shift+C` | Copiar resposta |
+## License
 
-## 🎨 Design System
+All rights reserved.
 
-- **Tema**: Dark mode
-- **Cores**: Surface `#0f0f14`, Accent `#6366f1`, Success `#22c55e`
-- **Fonts**: Plus Jakarta Sans (UI), JetBrains Mono (código)
-- **Border Radius**: 12px (cards), 8px (inputs)
+## Author
 
-## 📋 Roadmap
-
-- [ ] Login e sincronização entre dispositivos
-- [ ] Templates customizáveis
-- [ ] Integração direta com Zendesk/Freshdesk
-- [ ] Dashboard admin para empresas
-- [ ] Análise de sentimento do cliente
-- [ ] Base de conhecimento integrada
-- [ ] Multi-idioma automático
-
-## 📄 Licença
-
-Projeto proprietário — todos os direitos reservados.
+Luis Guilherme Rampaso: [GitHub](https://github.com/LuisGuilhermeRampaso) · [LinkedIn](https://www.linkedin.com/in/luis-rampaso)
